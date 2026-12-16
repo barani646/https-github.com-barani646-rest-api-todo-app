@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barani | REST API To-Do App</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{background:#f8f8f8;color:#222}
+header{background:#111;color:#fff;padding:20px 8%;display:flex;justify-content:space-between;align-items:center}
+header span{color:#ff2d2d}
+section{padding:30px 8%;max-width:700px;margin:auto}
+.form-box{background:#fff;padding:25px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.07)}
+input{width:100%;padding:12px;margin-bottom:12px;border:1px solid #ddd;border-radius:8px}
+.btn{background:#ff2d2d;color:#fff;padding:12px 25px;border:none;border-radius:8px;font-weight:700;cursor:pointer;width:100%}
+.btn2{background:#111}
+.filters{display:flex;gap:10px;margin:20px 0}
+.filters button{flex:1;padding:10px;border:none;border-radius:20px;cursor:pointer;background:#fff;font-weight:700}
+.filters button.active{background:#111;color:#fff}
+.todo{background:#fff;padding:15px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.07);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.todo.done{opacity:.6}.todo.done h3{text-decoration:line-through}
+.todo h3{font-size:15px}.todo p{font-size:12px;color:#888}
+.actions{display:flex;gap:5px}
+.done-btn{background:#22c55e;color:#fff;border:none;padding:7px 12px;border-radius:6px;cursor:pointer}
+.edit-btn{background:#ff2d2d;color:#fff;border:none;padding:7px 12px;border-radius:6px;cursor:pointer}
+.del-btn{background:#111;color:#fff;border:none;padding:7px 12px;border-radius:6px;cursor:pointer}
+.stats{display:flex;gap:10px;margin-bottom:15px}
+.stat{background:#fff;flex:1;padding:15px;border-radius:12px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.07)}
+.stat h1{color:#ff2d2d;font-size:22px}
+footer{background:#111;color:#888;text-align:center;padding:20px;margin-top:30px}
+@media(max-width:600px){.actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><h2>BARANI<span>.</span> To-Do API</h2><p style="font-size:13px;color:#aaa">GET • POST • PUT • DELETE</p></header>
+<section>
+<div class="stats"><div class="stat"><h1 id="total">0</h1><p>Total</p></div><div class="stat"><h1 id="doneC">0</h1><p>Done</p></div><div class="stat"><h1 id="pendingC">0</h1><p>Pending</p></div></div>
+<div class="form-box"><h3 id="formTitle">Add New Task</h3><br><input id="title" placeholder="Task Title - Ex: Learn REST API"><input id="desc" placeholder="Task Description"><input type="hidden" id="editId" value=""><button class="btn" onclick="saveTask()" id="saveBtn">Add Task (POST)</button><button class="btn btn2" onclick="clearForm()" style="margin-top:10px">Clear</button><p id="apiMsg" style="margin-top:10px;color:green;font-weight:700;font-size:13px"></p></div>
+<div class="filters"><button onclick="setFilter('all',this)" class="active">All</button><button onclick="setFilter('pending',this)">Pending</button><button onclick="setFilter('done',this)">Done</button></div>
+<div id="list"></div>
+<p id="empty" style="text-align:center;color:#888;margin-top:20px"></p>
+<p style="text-align:center;color:#888;font-size:12px;margin-top:20px">This app uses JSONPlaceholder REST API - https://jsonplaceholder.typicode.com/todos<br>Data also saved in LocalStorage so it stays after refresh.</p>
+</section>
+<footer><p>© 2026 Barani | Built for Vinix Technologies - Task 5</p></footer>
+<script>
+let todos=JSON.parse(localStorage.getItem("todos"))||[];
+let filter="all";
+async function loadFromAPI(){if(todos.length>0){render();return}document.getElementById("apiMsg").innerText="Loading from API... (GET)";try{let res=await fetch("https://jsonplaceholder.typicode.com/todos?_limit=5");let data=await res.json();todos=data.map(t=>({id:t.id,title:t.title,desc:"Task from JSONPlaceholder API",completed:t.completed}));localStorage.setItem("todos",JSON.stringify(todos));document.getElementById("apiMsg").innerText="Loaded 5 tasks from API (GET) ✓"}catch(e){todos=[{id:1,title:"Learn REST API",desc:"GET, POST, PUT, DELETE",completed:false},{id:2,title:"Build To-Do App",desc:"Using Fetch API",completed:true}];localStorage.setItem("todos",JSON.stringify(todos))}render()}
+async function saveTask(){let title=document.getElementById("title").value.trim();let desc=document.getElementById("desc").value.trim()||"No description";let editId=document.getElementById("editId").value;if(!title){alert("Enter Task Title");return}if(editId==""){document.getElementById("apiMsg").innerText="Sending POST request...";try{await fetch("https://jsonplaceholder.typicode.com/todos",{method:"POST",body:JSON.stringify({title,completed:false}),headers:{"Content-type":"application/json"}})}catch(e){}todos.unshift({id:Date.now(),title,desc,completed:false});document.getElementById("apiMsg").innerText="Task Added (POST) ✓"}else{document.getElementById("apiMsg").innerText="Sending PUT request...";try{await fetch("https://jsonplaceholder.typicode.com/todos/"+editId,{method:"PUT",body:JSON.stringify({title,completed:false}),headers:{"Content-type":"application/json"}})}catch(e){}let t=todos.find(x=>x.id==editId);t.title=title;t.desc=desc;document.getElementById("apiMsg").innerText="Task Updated (PUT) ✓"}localStorage.setItem("todos",JSON.stringify(todos));clearForm();render()}
+async function toggleDone(id){let t=todos.find(x=>x.id==id);t.completed=!t.completed;try{await fetch("https://jsonplaceholder.typicode.com/todos/"+id,{method:"PUT",body:JSON.stringify({completed:t.completed}),headers:{"Content-type":"application/json"}})}catch(e){}localStorage.setItem("todos",JSON.stringify(todos));render()}
+function editTask(id){let t=todos.find(x=>x.id==id);document.getElementById("title").value=t.title;document.getElementById("desc").value=t.desc;document.getElementById("editId").value=id;document.getElementById("formTitle").innerText="Edit Task";document.getElementById("saveBtn").innerText="Update Task (PUT)";window.scrollTo({top:0,behavior:"smooth"})}
+async function deleteTask(id){if(!confirm("Delete this task?"))return;try{await fetch("https://jsonplaceholder.typicode.com/todos/"+id,{method:"DELETE"})}catch(e){}todos=todos.filter(x=>x.id!=id);localStorage.setItem("todos",JSON.stringify(todos));document.getElementById("apiMsg").innerText="Task Deleted (DELETE) ✓";render()}
+function clearForm(){document.getElementById("title").value="";document.getElementById("desc").value="";document.getElementById("editId").value="";document.getElementById("formTitle").innerText="Add New Task";document.getElementById("saveBtn").innerText="Add Task (POST)"}
+function setFilter(f,btn){filter=f;document.querySelectorAll(".filters button").forEach(b=>b.classList.remove("active"));btn.classList.add("active");render()}
+function render(){let list=todos.filter(t=>filter=="all"?true:filter=="done"?t.completed:!t.completed);let d=document.getElementById("list");d.innerHTML="";list.forEach(t=>{d.innerHTML+=`<div class="todo ${t.completed?'done':''}"><div><h3>${t.title}</h3><p>${t.desc} • ID: ${t.id}</p></div><div class="actions"><button class="done-btn" onclick="toggleDone(${t.id})">${t.completed?'Undo':'Done'}</button><button class="edit-btn" onclick="editTask(${t.id})">Edit</button><button class="del-btn" onclick="deleteTask(${t.id})">Delete</button></div></div>`});document.getElementById("empty").innerText=list.length==0?"No tasks found":"";document.getElementById("total").innerText=todos.length;document.getElementById("doneC").innerText=todos.filter(t=>t.completed).length;document.getElementById("pendingC").innerText=todos.filter(t=>!t.completed).length}
+loadFromAPI();
+</script>
+</body>
+</html>
